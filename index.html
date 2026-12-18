@@ -16,12 +16,13 @@ html.dark{--bg:#19241f;--paper:#23312a;--ink:#f3f1e4;--muted:#bfcbbe;--line:#465
 
 .option[aria-pressed=true]{background:#e8ebf1;border-color:#63718c;box-shadow:inset 0 0 0 1px #63718c;color:#233249}
 .option[aria-pressed=true] span:first-child{color:inherit}
-.option[aria-pressed=true].correct{background:#d6f5dd;color:#11552b;border-color:#22884b;box-shadow:inset 0 0 0 1px #22884b}
+.option:disabled.correct{background:#d6f5dd;color:#11552b;border-color:#22884b;box-shadow:inset 0 0 0 1px #22884b}
 .option[aria-pressed=true].wrong{background:#ffe0e0;color:#8e1c26;border-color:#c93640;box-shadow:inset 0 0 0 1px #c93640}
 html.dark .option[aria-pressed=true]{background:#364154;color:#eef3ff}
-html.dark .option[aria-pressed=true].correct{background:#164d32;color:#d4ffdc}
+html.dark .option:disabled.correct{background:#164d32;color:#d4ffdc}
 html.dark .option[aria-pressed=true].wrong{background:#65262e;color:#ffe1e3}
-.option:disabled{opacity:1;cursor:default}.option:disabled:not([aria-pressed=true]):hover{border-color:var(--line)}
+.option:disabled{opacity:1;cursor:default}.option:disabled:not([aria-pressed=true]):not(.correct):hover{border-color:var(--line)}
+.option.correct span:first-child{color:inherit}.answer-label{display:block;font-size:13px;font-weight:700;margin-bottom:3px}
 </style></head>
 <body>
 <header class="top"><div class="wrap bar"><button class="brand" data-go="home" aria-label="Практикум, на главную"><span class="mark" aria-hidden="true"><i></i></span>История управления</button><nav aria-label="Разделы"></nav><button class="util" id="theme" title="Сменить тему" aria-label="Сменить тему">◐</button></div></header>
@@ -123,12 +124,13 @@ if(state.attempt && !state.attempt.exam){
  save();
 }
 function answerClass(attempt,item,value){
- if(attempt.exam || item.pick!==value)return 'option';
- return value===byId.get(item.id).a?'option correct':'option wrong';
+ if(attempt.exam || item.pick===null)return 'option';
+ if(value===byId.get(item.id).a)return 'option correct';
+ return item.pick===value?'option wrong':'option';
 }
 function quiz(){const a=state.attempt;if(!a){go('home');return}
  const x=a.items[a.index],q=byId.get(x.id),answered=a.items.filter(u=>u.pick!==null).length,star=state.stars.includes(q.id),last=a.index===a.items.length-1;
- main.innerHTML='<div class="qwrap"><div class="quizhead"><div class="spread"><div><div class="over">'+(a.exam?'Тестирование':'Подготовка')+'</div><b>'+esc(a.title)+'</b></div>'+btn('В практикум','pause','linkbtn')+'</div><div class="meter"><i style="width:'+100*answered/a.items.length+'%"></i></div></div><section class="panel"><div class="spread" style="margin-bottom:13px"><span class="capnum">Вопрос '+(a.index+1)+' / '+a.items.length+'</span>'+btn(star?'★ В избранном':'☆ В избранное','star','bookmark','aria-pressed="'+star+'"')+'</div>'+((q.t==='match'||q.t==='concept')?'<div class="caption" style="margin-bottom:7px">'+esc(q.h)+'</div>':'')+'<h2 class="question">'+esc(taskTitle(q))+'</h2>'+cues(q)+'<div class="options" role="group" aria-label="Варианты ответа">'+x.order.map((o,i)=>'<button class="'+answerClass(a,x,o)+'" data-act="pick" '+(x.pick!==null?'disabled':'')+' data-val="'+o+'" aria-pressed="'+(x.pick===o)+'"><span aria-hidden="true">'+letter[i]+'</span><span>'+esc(q.o[o])+'</span></button>').join('')+'</div>'+(!a.exam && x.pick!==null && x.pick!==q.a?'<p class="notice" role="status">Ответ зафиксирован. Вопрос добавлен в «Повторение».</p>':'')+'<div class="bottomnav"><button data-act="prev" class="secondary" '+(a.index?'':'disabled')+'>← Назад</button><div class="row">'+(last||x.pick!==null?'':btn('Пропустить','skip','linkbtn'))+btn(last?'Завершить тест':'Далее →',last?'finish':'next','primary',(!last&&x.pick===null?'disabled':''))+'</div></div></section><div class="spread small" style="margin-top:12px"><span>Отвечено '+answered+' из '+a.items.length+'</span>'+(!last?btn('Завершить досрочно','finish','linkbtn'):'')+'</div></div>'
+ main.innerHTML='<div class="qwrap"><div class="quizhead"><div class="spread"><div><div class="over">'+(a.exam?'Тестирование':'Подготовка')+'</div><b>'+esc(a.title)+'</b></div>'+btn('В практикум','pause','linkbtn')+'</div><div class="meter"><i style="width:'+100*answered/a.items.length+'%"></i></div></div><section class="panel"><div class="spread" style="margin-bottom:13px"><span class="capnum">Вопрос '+(a.index+1)+' / '+a.items.length+'</span>'+btn(star?'★ В избранном':'☆ В избранное','star','bookmark','aria-pressed="'+star+'"')+'</div>'+((q.t==='match'||q.t==='concept')?'<div class="caption" style="margin-bottom:7px">'+esc(q.h)+'</div>':'')+'<h2 class="question">'+esc(taskTitle(q))+'</h2>'+cues(q)+'<div class="options" role="group" aria-label="Варианты ответа">'+x.order.map((o,i)=>'<button class="'+answerClass(a,x,o)+'" data-act="pick" '+(x.pick!==null?'disabled':'')+' data-val="'+o+'" aria-pressed="'+(x.pick===o)+'"><span aria-hidden="true">'+letter[i]+'</span><span>'+(!a.exam && x.pick!==null && x.pick!==q.a && o===q.a?'<strong class="answer-label">✓ Правильный ответ</strong>':'')+esc(q.o[o])+'</span></button>').join('')+'</div>'+(!a.exam && x.pick!==null && x.pick!==q.a?'<p class="notice" role="status">Ответ зафиксирован. Вопрос добавлен в «Повторение».</p>':'')+'<div class="bottomnav"><button data-act="prev" class="secondary" '+(a.index?'':'disabled')+'>← Назад</button><div class="row">'+(last||x.pick!==null?'':btn('Пропустить','skip','linkbtn'))+btn(last?'Завершить тест':'Далее →',last?'finish':'next','primary',(!last&&x.pick===null?'disabled':''))+'</div></div></section><div class="spread small" style="margin-top:12px"><span>Отвечено '+answered+' из '+a.items.length+'</span>'+(!last?btn('Завершить досрочно','finish','linkbtn'):'')+'</div></div>'
 }
 function finish(){const a=state.attempt;if(!a)return;const done=()=>{for(const x of a.items){if(x.pick===null)continue;recordAnswer(x)}state.result=a;state.attempt=null;reviewMode='wrong';save();go('result')};const left=a.items.filter(x=>x.pick===null).length;if(left)ask('Завершить попытку?','Без ответа: '+left+'. Они будут отмечены как пропущенные и войдут в общее число заданий при подсчёте результата.','Завершить',done);else done()}
 function result(){const a=state.result;if(!a){go('home');return}
